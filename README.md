@@ -15,7 +15,7 @@ The Nginx configuration and deploy script default to `dripcapital.divyastrasolut
 sudo bash scripts/deploy.sh
 ```
 
-The script prompts for the domain and Certbot email, then asks you to confirm before deployment. It selects the service account from the invoking `sudo` user, then the project owner, with `www-data` as a fallback; set `APP_USER` to override it. The script installs Nginx, Certbot, and Python venv support if needed; creates `.venv`; installs `requirements.txt`; enables separate frontend and backend systemd services at boot; installs the Nginx site; and asks Certbot to issue and install the HTTPS certificate. Press Enter to accept the configured domain and email defaults, or set `DOMAIN` and `LE_EMAIL` to use different prompt defaults.
+The script resolves the project directory from its own location, validates that the required app files exist, and shows the resolved absolute path before deployment. Set `PROJECT_DIR` to override it if needed. It prompts for the domain and Certbot email, then asks you to confirm before deployment. It selects the service account from the invoking `sudo` user, then the project owner, with `www-data` as a fallback; set `APP_USER` to override it. The script installs Nginx, Certbot, and Python venv support if needed; creates `.venv`; installs `requirements.txt`; enables separate frontend and backend systemd services at boot; installs the Nginx site; and asks Certbot to issue and install the HTTPS certificate. Press Enter to accept the configured domain and email defaults, or set `DOMAIN` and `LE_EMAIL` to use different prompt defaults.
 
 For local development, install the requirements in a virtual environment and run each service from its own directory:
 

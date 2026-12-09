@@ -1,10 +1,30 @@
 #!/usr/bin/env bash
 set -Eeuo pipefail
 
-project_dir="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
+script_path="$(readlink -f -- "${BASH_SOURCE[0]}")"
+script_dir="$(cd -- "$(dirname -- "${script_path}")" && pwd -P)"
+default_project_dir="$(cd -- "${script_dir}/.." && pwd -P)"
+requested_project_dir="${PROJECT_DIR:-${default_project_dir}}"
+if [[ ! -d "${requested_project_dir}" ]]; then
+    echo "Project directory does not exist: ${requested_project_dir}" >&2
+    exit 1
+fi
+project_dir="$(cd -- "${requested_project_dir}" && pwd -P)"
 domain="${DOMAIN:-dripcapital.divyastrasolutions.com}"
 email="${LE_EMAIL:-amitengineer.patel@gmail.com}"
 app_user="${APP_USER:-}"
+
+for required_file in \
+    "${project_dir}/requirements.txt" \
+    "${project_dir}/backend/app/main.py" \
+    "${project_dir}/frontend/app/main.py" \
+    "${project_dir}/test2.conf"; do
+    if [[ ! -f "${required_file}" ]]; then
+        echo "Project directory is invalid or incomplete: ${project_dir}" >&2
+        echo "Missing required file: ${required_file}" >&2
+        exit 1
+    fi
+done
 
 if [[ ! -t 0 ]]; then
     echo "Run this script from an interactive terminal." >&2
@@ -61,8 +81,8 @@ while true; do
     echo "Enter a valid email address." >&2
 done
 
-printf '\nDeployment settings:\n  Domain: %s\n  Certbot email: %s\n  Service account: %s\n' \
-    "${domain}" "${email}" "${app_user}"
+printf '\nDeployment settings:\n  Project directory: %s\n  Domain: %s\n  Certbot email: %s\n  Service account: %s\n' \
+    "${project_dir}" "${domain}" "${email}" "${app_user}"
 read -r -p "Proceed with deployment? [Y/n]: " confirmation || exit 1
 case "${confirmation,,}" in
     n|no)
@@ -97,10 +117,10 @@ After=network.target
 [Service]
 Type=simple
 User=${app_user}
-WorkingDirectory=${project_dir}/backend
-EnvironmentFile=${project_dir}/backend/app/.env
+WorkingDirectory="${project_dir}/backend"
+EnvironmentFile="${project_dir}/backend/app/.env"
 Environment=PYTHONUNBUFFERED=1
-ExecStart=${project_dir}/.venv/bin/uvicorn app.main:app --host 127.0.0.1 --port 7001
+ExecStart="${project_dir}/.venv/bin/uvicorn" app.main:app --host 127.0.0.1 --port 7001
 Restart=on-failure
 RestartSec=3
 
@@ -116,9 +136,9 @@ After=network.target test2-backend.service
 [Service]
 Type=simple
 User=${app_user}
-WorkingDirectory=${project_dir}/frontend
+WorkingDirectory="${project_dir}/frontend"
 Environment=PYTHONUNBUFFERED=1
-ExecStart=${project_dir}/.venv/bin/uvicorn app.main:app --host 127.0.0.1 --port 7000
+ExecStart="${project_dir}/.venv/bin/uvicorn" app.main:app --host 127.0.0.1 --port 7000
 Restart=on-failure
 RestartSec=3
 
