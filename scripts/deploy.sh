@@ -5,11 +5,20 @@ script_path="$(readlink -f -- "${BASH_SOURCE[0]}")"
 script_dir="$(cd -- "$(dirname -- "${script_path}")" && pwd -P)"
 default_project_dir="$(cd -- "${script_dir}/.." && pwd -P)"
 requested_project_dir="${PROJECT_DIR:-${default_project_dir}}"
+if [[ "${requested_project_dir}" == *'{'* || "${requested_project_dir}" == *'}'* ]]; then
+    echo "PROJECT_DIR contains an unresolved placeholder: ${requested_project_dir}" >&2
+    echo "Unset PROJECT_DIR or set it to the real absolute project path." >&2
+    exit 1
+fi
 if [[ ! -d "${requested_project_dir}" ]]; then
     echo "Project directory does not exist: ${requested_project_dir}" >&2
     exit 1
 fi
 project_dir="$(cd -- "${requested_project_dir}" && pwd -P)"
+if [[ "${project_dir}" =~ [[:space:]] ]]; then
+    echo "Project path must not contain whitespace for the generated systemd units: ${project_dir}" >&2
+    exit 1
+fi
 domain="${DOMAIN:-dripcapital.divyastrasolutions.com}"
 email="${LE_EMAIL:-amitengineer.patel@gmail.com}"
 app_user="${APP_USER:-}"
@@ -117,10 +126,10 @@ After=network.target
 [Service]
 Type=simple
 User=${app_user}
-WorkingDirectory="${project_dir}/backend"
-EnvironmentFile="${project_dir}/backend/app/.env"
+WorkingDirectory=${project_dir}/backend
+EnvironmentFile=${project_dir}/backend/app/.env
 Environment=PYTHONUNBUFFERED=1
-ExecStart="${project_dir}/.venv/bin/uvicorn" app.main:app --host 127.0.0.1 --port 7001
+ExecStart=${project_dir}/.venv/bin/uvicorn app.main:app --host 127.0.0.1 --port 7001
 Restart=on-failure
 RestartSec=3
 
@@ -136,9 +145,9 @@ After=network.target test2-backend.service
 [Service]
 Type=simple
 User=${app_user}
-WorkingDirectory="${project_dir}/frontend"
+WorkingDirectory=${project_dir}/frontend
 Environment=PYTHONUNBUFFERED=1
-ExecStart="${project_dir}/.venv/bin/uvicorn" app.main:app --host 127.0.0.1 --port 7000
+ExecStart=${project_dir}/.venv/bin/uvicorn app.main:app --host 127.0.0.1 --port 7000
 Restart=on-failure
 RestartSec=3
 
