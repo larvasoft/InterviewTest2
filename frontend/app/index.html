@@ -1,0 +1,259 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#f5f6f2">
+    <title>Simple Wallet</title>
+    <style>
+      :root {
+        color-scheme: light;
+        font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+        color: #1f2b2a;
+        background: #f5f6f2;
+        font-synthesis: none;
+      }
+      * { box-sizing: border-box; }
+      body { margin: 0; }
+      .shell { max-width: 1040px; margin: 0 auto; padding: 40px 24px 64px; }
+      .topbar { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 42px; }
+      .brand { display: flex; align-items: center; gap: 12px; font-weight: 700; letter-spacing: -.02em; }
+      .brand-mark { display: grid; place-items: center; width: 38px; height: 38px; border-radius: 11px; background: #183b36; color: white; font-size: 18px; }
+      .api-status { display: flex; align-items: center; gap: 7px; color: #78847f; font-size: 12px; }
+      .api-dot { width: 7px; height: 7px; border-radius: 50%; background: #aab4af; }
+      .api-status.online .api-dot { background: #279276; }
+      .api-status.offline .api-dot { background: #c75a4a; }
+      .intro { margin-bottom: 24px; }
+      .eyebrow { color: #4d7770; font-size: 12px; letter-spacing: .12em; text-transform: uppercase; font-weight: 700; }
+      h1 { margin: 8px 0 6px; font-size: clamp(30px, 5vw, 42px); letter-spacing: -.045em; }
+      .subtitle { margin: 0; color: #73807d; }
+      .account-bar { display: flex; align-items: end; gap: 12px; margin: 26px 0 18px; }
+      label { display: block; margin-bottom: 7px; color: #53615d; font-size: 13px; font-weight: 600; }
+      input { width: 100%; min-height: 42px; border: 1px solid #d8dfda; border-radius: 8px; background: #fff; padding: 9px 11px; color: #1f2b2a; font: inherit; outline: none; }
+      input:focus { border-color: #2f776b; box-shadow: 0 0 0 3px #2f776b20; }
+      .account-field { max-width: 270px; }
+      button { min-height: 42px; border: 0; border-radius: 8px; padding: 0 16px; background: #1d5148; color: white; font: inherit; font-weight: 650; cursor: pointer; }
+      button:hover { background: #163f38; }
+      button:focus-visible { outline: 3px solid #6da99c; outline-offset: 2px; }
+      button:disabled { cursor: wait; opacity: .65; }
+      .balance-card { display: flex; align-items: center; justify-content: space-between; gap: 20px; border-radius: 14px; padding: 25px 28px; background: #183b36; color: #fff; }
+      .balance-label { color: #b7cbc6; font-size: 13px; }
+      .balance-value { margin-top: 5px; font-size: clamp(34px, 6vw, 48px); font-weight: 700; letter-spacing: -.04em; font-variant-numeric: tabular-nums; }
+      .balance-caption { color: #c3d4d0; font-size: 13px; text-align: right; }
+      .actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin: 18px 0; }
+      .panel { border: 1px solid #e0e5e1; border-radius: 12px; padding: 20px; background: #fff; }
+      .panel h2 { margin: 0 0 4px; font-size: 17px; letter-spacing: -.02em; }
+      .panel p { margin: 0 0 18px; color: #7b8783; font-size: 13px; }
+      .form-row { display: grid; grid-template-columns: 1fr auto; align-items: end; gap: 10px; }
+      .form-row .field { min-width: 0; }
+      .debit-button { background: #fff; color: #1d5148; border: 1px solid #bdd0ca; }
+      .debit-button:hover { background: #f2f7f4; }
+      .notice { min-height: 24px; margin: 4px 0 18px; color: #42645d; font-size: 14px; }
+      .notice.error { color: #a63e37; }
+      .history-panel { padding: 0; overflow: hidden; }
+      .history-heading { display: flex; align-items: center; justify-content: space-between; padding: 19px 20px 15px; }
+      .history-heading h2 { margin: 0; font-size: 17px; }
+      .history-heading span { color: #7b8783; font-size: 12px; }
+      .table-wrap { overflow-x: auto; }
+      table { width: 100%; border-collapse: collapse; text-align: left; font-size: 13px; }
+      th { padding: 10px 20px; border-top: 1px solid #edf0ed; background: #fafbf9; color: #78847f; font-size: 11px; font-weight: 650; letter-spacing: .06em; text-transform: uppercase; }
+      td { padding: 13px 20px; border-top: 1px solid #edf0ed; white-space: nowrap; }
+      td.amount, td.balance { text-align: right; font-variant-numeric: tabular-nums; }
+      .type { display: inline-flex; align-items: center; gap: 7px; font-weight: 650; }
+      .type::before { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: #279276; content: ""; }
+      .type.debit::before { background: #c47755; }
+      .empty { padding: 28px 20px; color: #7b8783; text-align: center; }
+      @media (max-width: 680px) {
+        .shell { padding: 24px 16px 40px; }
+        .topbar { margin-bottom: 32px; }
+        .actions { grid-template-columns: 1fr; }
+        .balance-card { align-items: flex-start; flex-direction: column; padding: 22px; }
+        .balance-caption { text-align: left; }
+        .account-bar { align-items: stretch; }
+        .account-field { flex: 1; }
+        .account-bar button { align-self: end; }
+        th, td { padding-right: 12px; padding-left: 12px; }
+      }
+    </style>
+  </head>
+  <body>
+    <main class="shell">
+      <header class="topbar">
+        <div class="brand"><span class="brand-mark" aria-hidden="true">$</span><span>Simple Wallet</span></div>
+        <div class="api-status" id="api-status" role="status"><span class="api-dot" aria-hidden="true"></span><span id="api-status-text">Connecting to API</span></div>
+      </header>
+
+      <section class="intro" aria-labelledby="page-title">
+        <div class="eyebrow">Wallet overview</div>
+        <h1 id="page-title">Your money, in view.</h1>
+        <p class="subtitle">Credit an account, record a debit, and follow every change.</p>
+      </section>
+
+      <section class="account-bar" aria-label="Account selection">
+        <div class="account-field">
+          <label for="account-id">Account ID</label>
+          <input id="account-id" value="demo" maxlength="64" autocomplete="off">
+        </div>
+        <button id="load-account" type="button">Load account</button>
+      </section>
+
+      <section class="balance-card" aria-label="Current balance">
+        <div><div class="balance-label">Available balance</div><div class="balance-value" id="balance">$0.00</div></div>
+        <div class="balance-caption">Account <strong id="balance-account">demo</strong></div>
+      </section>
+
+      <section class="actions" aria-label="Account operations">
+        <form class="panel" id="credit-form">
+          <h2>Credit account</h2>
+          <p>Add funds to the selected account.</p>
+          <div class="form-row">
+            <div class="field"><label for="credit-amount">Amount (USD)</label><input id="credit-amount" type="number" inputmode="decimal" min="0.01" step="0.01" placeholder="0.00" required></div>
+            <button type="submit">Add funds</button>
+          </div>
+        </form>
+        <form class="panel" id="debit-form">
+          <h2>Debit account</h2>
+          <p>Record a payment from the selected account.</p>
+          <div class="form-row">
+            <div class="field"><label for="debit-amount">Amount (USD)</label><input id="debit-amount" type="number" inputmode="decimal" min="0.01" step="0.01" placeholder="0.00" required></div>
+            <button class="debit-button" type="submit">Debit funds</button>
+          </div>
+        </form>
+      </section>
+
+      <p class="notice" id="notice" aria-live="polite"></p>
+
+      <section class="panel history-panel" aria-labelledby="history-title">
+        <div class="history-heading"><h2 id="history-title">Transaction history</h2><span id="history-count">0 transactions</span></div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Type</th><th>Details</th><th>Date</th><th class="amount">Amount</th><th class="balance">Balance after</th></tr></thead>
+            <tbody id="history-rows"><tr><td class="empty" colspan="5">No transactions yet. Credit the account to get started.</td></tr></tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+    <script>
+      const apiBase = window.location.port === '7000'
+        ? `${window.location.protocol}//${window.location.hostname}:7001`
+        : '';
+      const accountInput = document.getElementById('account-id');
+      const balanceNode = document.getElementById('balance');
+      const accountNode = document.getElementById('balance-account');
+      const historyRows = document.getElementById('history-rows');
+      const historyCount = document.getElementById('history-count');
+      const notice = document.getElementById('notice');
+      const apiStatus = document.getElementById('api-status');
+      const apiStatusText = document.getElementById('api-status-text');
+      const currency = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' });
+
+      function escapeHtml(value) {
+        return String(value).replace(/[&<>"']/g, (character) => ({
+          '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+        })[character]);
+      }
+
+      async function apiRequest(path, options = {}) {
+        const response = await fetch(`${apiBase}${path}`, {
+          ...options,
+          headers: { 'Content-Type': 'application/json', ...(options.headers || {}) }
+        });
+        const payload = await response.json().catch(() => ({}));
+        if (!response.ok) throw new Error(payload.detail || 'The request could not be completed.');
+        return payload;
+      }
+
+      function selectedAccount() {
+        return accountInput.value.trim();
+      }
+
+      async function refreshAccount() {
+        const accountId = selectedAccount();
+        if (!accountId) throw new Error('Enter an account ID.');
+        const safeId = encodeURIComponent(accountId);
+        const [account, transactions] = await Promise.all([
+          apiRequest(`/api/accounts/${safeId}/balance`),
+          apiRequest(`/api/accounts/${safeId}/transactions`)
+        ]);
+        balanceNode.textContent = currency.format(Number(account.balance));
+        accountNode.textContent = account.account_id;
+        historyCount.textContent = `${transactions.length} ${transactions.length === 1 ? 'transaction' : 'transactions'}`;
+        if (transactions.length === 0) {
+          historyRows.innerHTML = '<tr><td class="empty" colspan="5">No transactions yet. Credit the account to get started.</td></tr>';
+          return;
+        }
+        historyRows.innerHTML = transactions.map((transaction) => {
+          const type = transaction.type === 'credit' ? 'Credit' : 'Debit';
+          const sign = transaction.type === 'credit' ? '+' : '−';
+          const date = new Date(transaction.created_at).toLocaleString();
+          return `<tr>
+            <td><span class="type ${transaction.type}">${type}</span></td>
+            <td>${escapeHtml(transaction.description || 'Wallet transaction')}</td>
+            <td>${escapeHtml(date)}</td>
+            <td class="amount">${sign}${currency.format(Number(transaction.amount))}</td>
+            <td class="balance">${currency.format(Number(transaction.balance_after))}</td>
+          </tr>`;
+        }).join('');
+      }
+
+      async function submitTransaction(type, form) {
+        const button = form.querySelector('button[type="submit"]');
+        const amountInput = form.querySelector('input[type="number"]');
+        button.disabled = true;
+        notice.className = 'notice';
+        notice.textContent = '';
+        try {
+          const accountId = encodeURIComponent(selectedAccount());
+          const transaction = await apiRequest(`/api/accounts/${accountId}/${type}`, {
+            method: 'POST',
+            body: JSON.stringify({ amount: amountInput.value, description: '' })
+          });
+          await refreshAccount();
+          notice.textContent = `${type === 'credit' ? 'Credit' : 'Debit'} recorded. New balance: ${currency.format(Number(transaction.balance_after))}.`;
+          amountInput.value = '';
+        } catch (error) {
+          notice.className = 'notice error';
+          notice.textContent = error.message;
+        } finally {
+          button.disabled = false;
+        }
+      }
+
+      async function checkApi() {
+        try {
+          await apiRequest('/api/health');
+          apiStatus.className = 'api-status online';
+          apiStatusText.textContent = 'API and database connected';
+        } catch (_) {
+          apiStatus.className = 'api-status offline';
+          apiStatusText.textContent = 'API unavailable';
+        }
+      }
+
+      document.getElementById('credit-form').addEventListener('submit', (event) => {
+        event.preventDefault();
+        submitTransaction('credit', event.currentTarget);
+      });
+      document.getElementById('debit-form').addEventListener('submit', (event) => {
+        event.preventDefault();
+        submitTransaction('debit', event.currentTarget);
+      });
+      document.getElementById('load-account').addEventListener('click', async () => {
+        try {
+          await refreshAccount();
+          notice.className = 'notice';
+          notice.textContent = `Loaded account ${selectedAccount()}.`;
+        } catch (error) {
+          notice.className = 'notice error';
+          notice.textContent = error.message;
+        }
+      });
+
+      checkApi();
+      refreshAccount().catch((error) => {
+        notice.className = 'notice error';
+        notice.textContent = error.message;
+      });
+    </script>
+  </body>
+</html>

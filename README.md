@@ -1,36 +1,55 @@
-# Test2 FastAPI setup
+# Simple Wallet
 
-This project has two small FastAPI applications:
+A small full-stack wallet demo with a FastAPI frontend, a FastAPI JSON API, and PostgreSQL persistence.
 
-- `frontend/` serves the home page on `127.0.0.1:7000`.
-- `backend/` serves the API under `/api/` on `127.0.0.1:7001`.
-- The backend loads `DATABASE_URL` from `backend/app/.env`, connects to MongoDB database `db` at startup, and reports the connection in `/api/health`.
-- `nginx.conf` and `test2.conf` contain the Nginx reverse-proxy site configuration. The deploy script installs `test2.conf` as `/etc/nginx/sites-available/test2.conf` and enables it with a symlink in `sites-enabled`.
+- Frontend: `http://127.0.0.1:7000`
+- API: `http://127.0.0.1:7001`
+- PostgreSQL connection: `DATABASE_URL` in `backend/app/.env`
 
-## Deploy on Ubuntu or Debian
+The API creates `wallet_accounts` and `wallet_transactions` tables on startup. It stores amounts as integer cents, locks an account row during each operation, and enforces a nonnegative balance constraint in PostgreSQL. Transaction history returns the latest 100 entries.
 
-The Nginx configuration and deploy script default to `dripcapital.divyastrasolutions.com`. Point that domain's DNS record at the server and allow inbound ports 80 and 443. Run the script in an interactive terminal:
+## Wallet API
+
+- `GET /api/accounts/{account_id}/balance`
+- `POST /api/accounts/{account_id}/credit` with `{"amount":"25.00","description":"Pay-in"}`
+- `POST /api/accounts/{account_id}/debit` with `{"amount":"5.00","description":"Purchase"}`
+- `GET /api/accounts/{account_id}/transactions`
+- `GET /api/health`
+
+An overdraft returns HTTP 409 and does not create a transaction.
+
+## Run locally
+
+From the project root, install the runtime and test dependencies:
 
 ```bash
-sudo bash scripts/deploy.sh
-```
-
-The script resolves the project directory from its own location, validates that the required app files exist, and shows the resolved absolute path before deployment. Set `PROJECT_DIR` to override it if needed; use the real path with no braces or whitespace. It prompts for the domain and Certbot email, then asks you to confirm before deployment. It selects the service account from the invoking `sudo` user, then the project owner, with `www-data` as a fallback; set `APP_USER` to override it. The script installs Nginx, Certbot, and Python venv support if needed; creates `.venv`; installs `requirements.txt`; enables separate frontend and backend systemd services at boot; installs the Nginx site; and asks Certbot to issue and install the HTTPS certificate. Press Enter to accept the configured domain and email defaults, or set `DOMAIN` and `LE_EMAIL` to use different prompt defaults.
-
-For local development, install the requirements in a virtual environment and run each service from its own directory:
-
-```bash
-python -m venv .venv
+python3 -m venv .venv
 . .venv/bin/activate
-pip install -r requirements.txt
+pip install -r requirements-dev.txt
 ```
+
+Start the API in one terminal:
 
 ```bash
-cd backend && ../.venv/bin/uvicorn app.main:app --reload --port 7001
+cd backend && ../.venv/bin/uvicorn app.main:app --host 127.0.0.1 --port 7001
 ```
 
-In a second terminal:
+Start the frontend in a second terminal:
 
 ```bash
-cd frontend && ../.venv/bin/uvicorn app.main:app --reload --port 7000
+cd frontend && ../.venv/bin/uvicorn app.main:app --host 127.0.0.1 --port 7000
 ```
+
+Open `http://127.0.0.1:7000`. The default account ID is `demo`; account IDs are created when first credited.
+
+## Tests
+
+Tests use a separate in-memory SQLite database and do not write to the configured PostgreSQL database:
+
+```bash
+pytest
+```
+
+## Ubuntu deployment
+
+Run `sudo bash scripts/deploy.sh` from the project checkout. The script installs dependencies, creates the venv, writes systemd services for both ports, configures Nginx, and obtains the TLS certificate for the configured domain.

@@ -1,39 +1,13 @@
+from pathlib import Path
+
 from fastapi import FastAPI
-from fastapi.responses import HTMLResponse
+from fastapi.responses import FileResponse
 
 
-app = FastAPI(title="Test2 Frontend", version="0.1.0")
+app = FastAPI(title="Simple Wallet Frontend", version="0.1.0")
+INDEX_FILE = Path(__file__).with_name("index.html")
 
 
-@app.get("/", response_class=HTMLResponse)
-def home() -> str:
-    return """<!doctype html>
-<html lang="en">
-  <head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Test2</title>
-    <style>
-      body { font: 16px system-ui, sans-serif; margin: 3rem auto; max-width: 44rem; padding: 0 1rem; }
-      code { background: #f1f3f5; padding: .15rem .35rem; }
-    </style>
-  </head>
-  <body>
-    <h1>Test2</h1>
-    <p>FastAPI frontend is running.</p>
-    <p>Backend status: <strong id="backend-status">Checking…</strong></p>
-    <script>
-      fetch('/api/health')
-        .then((response) => {
-          if (!response.ok) throw new Error('Backend returned ' + response.status);
-          return response.json();
-        })
-        .then((result) => {
-          document.getElementById('backend-status').textContent = result.status;
-        })
-        .catch(() => {
-          document.getElementById('backend-status').textContent = 'Unavailable';
-        });
-    </script>
-  </body>
-</html>"""
+@app.get("/", response_class=FileResponse)
+def home() -> FileResponse:
+    return FileResponse(INDEX_FILE, media_type="text/html")
