@@ -4,7 +4,7 @@ set -Eeuo pipefail
 project_dir="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
 domain="${DOMAIN:-dripcapital.divyastrasolutions.com}"
 email="${LE_EMAIL:-amitengineer.patel@gmail.com}"
-app_user="${APP_USER:-${SUDO_USER:-}}"
+app_user="${APP_USER:-}"
 
 if [[ ! -t 0 ]]; then
     echo "Run this script from an interactive terminal." >&2
@@ -13,6 +13,33 @@ fi
 
 if [[ "${EUID}" -ne 0 ]]; then
     echo "Run as root, for example: sudo bash $0" >&2
+    exit 1
+fi
+
+is_valid_service_user() {
+    local candidate="$1"
+    [[ "${candidate}" =~ ^[a-z_][a-z0-9_-]*[$]?$ ]] &&
+        [[ "${candidate}" != "root" ]] && id "${candidate}" >/dev/null 2>&1
+}
+
+if [[ -z "${app_user}" ]]; then
+    if is_valid_service_user "${SUDO_USER:-}"; then
+        app_user="${SUDO_USER}"
+    else
+        project_owner="$(stat -c '%U' "${project_dir}" 2>/dev/null || true)"
+        if is_valid_service_user "${project_owner}"; then
+            app_user="${project_owner}"
+        elif is_valid_service_user "www-data"; then
+            app_user="www-data"
+        else
+            echo "Could not find a valid non-root service account. Set APP_USER and rerun." >&2
+            exit 1
+        fi
+    fi
+fi
+
+if ! is_valid_service_user "${app_user}"; then
+    echo "APP_USER must name an existing non-root Linux account." >&2
     exit 1
 fi
 
@@ -32,16 +59,6 @@ while true; do
         break
     fi
     echo "Enter a valid email address." >&2
-done
-
-while true; do
-    read -r -p "Linux service account [${app_user:-required}]: " input_app_user || exit 1
-    app_user="${input_app_user:-${app_user}}"
-    if [[ "${app_user}" =~ ^[a-z_][a-z0-9_-]*[$]?$ ]] &&
-        [[ "${app_user}" != "root" ]] && id "${app_user}" >/dev/null 2>&1; then
-        break
-    fi
-    echo "Enter an existing non-root Linux account name." >&2
 done
 
 printf '\nDeployment settings:\n  Domain: %s\n  Certbot email: %s\n  Service account: %s\n' \
