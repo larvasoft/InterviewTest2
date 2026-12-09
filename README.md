@@ -9,13 +9,13 @@ This project has two small FastAPI applications:
 
 ## Deploy on Ubuntu or Debian
 
-The Nginx configuration and deploy script are set to `dripcapital.divyastrasolutions.com`. Point that domain's DNS record at the server and allow inbound ports 80 and 443. Then provide the email Certbot should use:
+The Nginx configuration and deploy script default to `dripcapital.divyastrasolutions.com`. Point that domain's DNS record at the server and allow inbound ports 80 and 443. Run the script in an interactive terminal:
 
 ```bash
-sudo env LE_EMAIL=you@example.com bash scripts/deploy.sh
+sudo bash scripts/deploy.sh
 ```
 
-The script installs Nginx, Certbot, and Python venv support if needed; creates `.venv`; installs `requirements.txt`; enables separate frontend and backend systemd services at boot; installs the Nginx site; and asks Certbot to issue and install the HTTPS certificate. Set `DOMAIN` to override the configured domain. When run with `sudo`, the services use the invoking account. You can set `APP_USER` explicitly if needed.
+The script prompts for the domain, Certbot email, and Linux service account, then asks you to confirm before deployment. It installs Nginx, Certbot, and Python venv support if needed; creates `.venv`; installs `requirements.txt`; enables separate frontend and backend systemd services at boot; installs the Nginx site; and asks Certbot to issue and install the HTTPS certificate. Press Enter to accept the configured defaults, or set `DOMAIN`, `LE_EMAIL`, and `APP_USER` beforehand to use them as prompt defaults.
 
 For local development, install the requirements in a virtual environment and run each service from its own directory:
 

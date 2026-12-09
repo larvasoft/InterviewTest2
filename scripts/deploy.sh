@@ -3,33 +3,62 @@ set -Eeuo pipefail
 
 project_dir="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
 domain="${DOMAIN:-dripcapital.divyastrasolutions.com}"
-email="${LE_EMAIL:-}"
+email="${LE_EMAIL:-amitengineer.patel@gmail.com}"
 app_user="${APP_USER:-${SUDO_USER:-}}"
 
+if [[ ! -t 0 ]]; then
+    echo "Run this script from an interactive terminal." >&2
+    exit 1
+fi
+
 if [[ "${EUID}" -ne 0 ]]; then
-    echo "Run as root, for example: sudo env LE_EMAIL=you@example.com bash $0" >&2
+    echo "Run as root, for example: sudo bash $0" >&2
     exit 1
 fi
 
-if [[ ! "${domain}" =~ ^[A-Za-z0-9.-]+$ ]]; then
-    echo "DOMAIN must be a valid DNS name." >&2
-    exit 1
-fi
+while true; do
+    read -r -p "Domain [${domain}]: " input_domain || exit 1
+    domain="${input_domain:-${domain}}"
+    if [[ "${domain}" =~ ^[A-Za-z0-9.-]+$ ]]; then
+        break
+    fi
+    echo "Enter a valid DNS name." >&2
+done
 
-if [[ -z "${email}" || ! "${email}" =~ ^[^[:space:]@]+@[^[:space:]@]+\.[^[:space:]@]+$ ]]; then
-    echo "Set LE_EMAIL to the email address Certbot should use." >&2
-    exit 1
-fi
+while true; do
+    read -r -p "Certbot email [${email}]: " input_email || exit 1
+    email="${input_email:-${email}}"
+    if [[ "${email}" =~ ^[^[:space:]@]+@[^[:space:]@]+\.[^[:space:]@]+$ ]]; then
+        break
+    fi
+    echo "Enter a valid email address." >&2
+done
 
-if [[ -z "${app_user}" ]] || ! id "${app_user}" >/dev/null 2>&1; then
-    echo "Set APP_USER to an existing non-root account (or run via sudo)." >&2
-    exit 1
-fi
+while true; do
+    read -r -p "Linux service account [${app_user:-required}]: " input_app_user || exit 1
+    app_user="${input_app_user:-${app_user}}"
+    if [[ "${app_user}" =~ ^[a-z_][a-z0-9_-]*[$]?$ ]] &&
+        [[ "${app_user}" != "root" ]] && id "${app_user}" >/dev/null 2>&1; then
+        break
+    fi
+    echo "Enter an existing non-root Linux account name." >&2
+done
 
-if [[ "${app_user}" == "root" ]]; then
-    echo "APP_USER must be a non-root account." >&2
-    exit 1
-fi
+printf '\nDeployment settings:\n  Domain: %s\n  Certbot email: %s\n  Service account: %s\n' \
+    "${domain}" "${email}" "${app_user}"
+read -r -p "Proceed with deployment? [Y/n]: " confirmation || exit 1
+case "${confirmation,,}" in
+    n|no)
+        echo "Deployment cancelled."
+        exit 0
+        ;;
+    ""|y|yes)
+        ;;
+    *)
+        echo "Enter y or n." >&2
+        exit 1
+        ;;
+esac
 
 if ! command -v apt-get >/dev/null 2>&1; then
     echo "This deployment script currently supports Debian and Ubuntu (apt-get)." >&2
