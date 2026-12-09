@@ -100,7 +100,7 @@ User=${app_user}
 WorkingDirectory=${project_dir}/backend
 EnvironmentFile=${project_dir}/backend/app/.env
 Environment=PYTHONUNBUFFERED=1
-ExecStart=${project_dir}/.venv/bin/uvicorn app.main:app --host 127.0.0.1 --port 9001
+ExecStart=${project_dir}/.venv/bin/uvicorn app.main:app --host 127.0.0.1 --port 7001
 Restart=on-failure
 RestartSec=3
 
@@ -118,7 +118,7 @@ Type=simple
 User=${app_user}
 WorkingDirectory=${project_dir}/frontend
 Environment=PYTHONUNBUFFERED=1
-ExecStart=${project_dir}/.venv/bin/uvicorn app.main:app --host 127.0.0.1 --port 8000
+ExecStart=${project_dir}/.venv/bin/uvicorn app.main:app --host 127.0.0.1 --port 7000
 Restart=on-failure
 RestartSec=3
 

@@ -2,8 +2,8 @@
 
 This project has two small FastAPI applications:
 
-- `frontend/` serves the home page on `127.0.0.1:8000`.
-- `backend/` serves the API under `/api/` on `127.0.0.1:9001`.
+- `frontend/` serves the home page on `127.0.0.1:7000`.
+- `backend/` serves the API under `/api/` on `127.0.0.1:7001`.
 - The backend loads `DATABASE_URL` from `backend/app/.env`, connects to MongoDB database `db` at startup, and reports the connection in `/api/health`.
 - `nginx.conf` and `test2.conf` contain the Nginx reverse-proxy site configuration. The deploy script installs `test2.conf` as `/etc/nginx/sites-available/test2.conf` and enables it with a symlink in `sites-enabled`.
 
@@ -26,11 +26,11 @@ pip install -r requirements.txt
 ```
 
 ```bash
-cd backend && ../.venv/bin/uvicorn app.main:app --reload --port 9001
+cd backend && ../.venv/bin/uvicorn app.main:app --reload --port 7001
 ```
 
 In a second terminal:
 
 ```bash
-cd frontend && ../.venv/bin/uvicorn app.main:app --reload --port 8000
+cd frontend && ../.venv/bin/uvicorn app.main:app --reload --port 7000
 ```
